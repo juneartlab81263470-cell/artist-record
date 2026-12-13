@@ -368,7 +368,9 @@ function openDetail(r,opts={}){
     ${(()=>{const cs=isEx?'ccover':'acover',ci=isEx?'cinner':'ainner';const has=(r.photos||[]).some(p=>p.slot===cs);
       return `<div class="actions quickadd">${has?'':`<span class="btn small filebtn">+ 도록 표지<input type="file" accept="image/*" data-qa="${cs}" aria-label="도록 표지"></span>`}<span class="btn small filebtn">+ 도록 내지<input type="file" accept="image/*" multiple data-qa="${ci}" aria-label="도록 내지"></span></div>`})()}
     ${sec(isEx?'도록·전시 자료':'상장·자료',photos||`<p class="note">${isEx?'도록 표지, 내지, 작품 페이지, 전시장 사진':'상장, 도록 표지, 작품 페이지'}을 위 버튼으로 넣어 주세요.</p>`)}
-    ${sec(isEx?`출품작 ${ws.length}점`:`수상작 ${ws.length}점`,ws.length?`<div class="list">${ws.map(card).join('')}</div>`:`<p class="note">작품의 [수정하기]에서 이 ${isEx?'전시':'상'}을 고르면 여기에 나와요.</p>`)}`;
+    <section class="dsec"><h2>${isEx?`출품작 ${ws.length}점`:`수상작 ${ws.length}점`}</h2>
+      ${ws.length?`<div class="list">${ws.map(w=>`<div class="wlinked">${card(w)}<button type="button" class="btn small" data-wunlink="${w.id}">연결 빼기</button></div>`).join('')}</div>`:`<p class="note">아래에서 작품을 고르거나, 작품의 [수정하기]에서 이 ${isEx?'전시':'상'}을 넣으면 양쪽에 함께 나와요.</p>`}
+      <div class="wpick"><input id="wq" placeholder="작품 제목으로 찾아 연결하기" autocomplete="off" aria-label="연결할 작품 찾기"><div id="wqlist"></div></div></section>`;
   }else{
     const rows=T.fields.filter(fd=>f[fd.k]&&fd.k!=='title').map(fd=>{let v=f[fd.k];
       if(fd.t==='exsel'){const x=S.records.find(y=>y.id===v);return x?`<div class="dr"><dt>${fd.l}</dt><dd><button class="linkbtn" data-go="${x.id}">${esc(x.f.title)}</button></dd></div>`:''}
@@ -390,6 +392,20 @@ function openDetail(r,opts={}){
     for(const f of fs){try{add.push({slot:inp.dataset.qa,src:await shrink(f)})}catch(e){toast('이미지를 읽지 못했어요: '+f.name)}}
     if(!add.length)return;toast('사진을 올리는 중…');
     try{const sv=await store.save({...cur,photos:[...(cur.photos||[]),...add]},cur);const i=S.records.findIndex(x=>x.id===cur.id);if(i>=0)S.records[i]=sv;await store.photoURLs([sv]);toast('넣었어요');reopen()}catch(e){toast(e.message)}});
+  /* 전시·수상 쪽에서 작품 연결 (작품의 links에 함께 저장되어 양쪽에 똑같이 보여요) */
+  const wq=sh.querySelector('#wq');
+  if(wq){const box=sh.querySelector('#wqlist');
+    const list=()=>{const q=norm(wq.value);const linked=new Set(worksOf(r).map(w=>w.id));
+      const pool=S.records.filter(w=>w.type==='work'&&!linked.has(w.id)&&(!q||norm([w.f.title,w.f.titleHan,w.f.titleEn,w.f.code].join(' ')).includes(q)));
+      box.innerHTML=(q||document.activeElement===wq)?(pool.length?`<div class="aclist static">${sortedView(pool).slice(0,8).map(w=>`<button type="button" data-wlink="${w.id}">${esc(w.f.title||'(제목 없음)')}<small>${esc(workMeta(w.f))}</small></button>`).join('')}</div>`:`<p class="note">${q?'맞는 작품이 없어요.':'연결할 작품이 없어요.'}</p>`):'';
+      box.querySelectorAll('[data-wlink]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>setWorkLink(b.dataset.wlink,true)})};
+    wq.addEventListener('input',e=>{if(!e.isComposing)list()});wq.addEventListener('compositionend',list);wq.addEventListener('focus',list)}
+  async function setWorkLink(wid,on){const w=S.records.find(x=>x.id===wid);if(!w)return;const cur=self();
+    try{const L=linksOf(w).filter(x=>x!==cur.id);const upd={...w,f:{...w.f,links:on?[...L,cur.id]:L}};
+      const sv=await store.save(upd,w);const i=S.records.findIndex(x=>x.id===w.id);if(i>=0)S.records[i]=sv;
+      if(!on&&cur.type==='award'&&cur.f.workId===w.id){const ua={...cur,f:{...cur.f}};delete ua.f.workId;const sa=await store.save(ua,cur);const j=S.records.findIndex(x=>x.id===cur.id);if(j>=0)S.records[j]=sa}
+      toast(on?'작품을 연결했어요. 작품 쪽에도 함께 나와요':'연결을 뺐어요');reopen()}catch(e){toast(e.message)}}
+  sh.querySelectorAll('[data-wunlink]').forEach(b=>b.onclick=e=>{e.stopPropagation();setWorkLink(b.dataset.wunlink,false)});
   sh.querySelectorAll('img[data-lb]').forEach(im=>im.onclick=e=>{e.stopPropagation();lightbox(im.src)});
   sh.querySelectorAll('[data-pn]').forEach(b=>b.onclick=()=>openDetail(S.records.find(x=>x.id===b.dataset.pn),{replace:true}));
   sh.querySelectorAll('[data-go],.detail .card').forEach(b=>b.onclick=()=>openDetail(S.records.find(x=>x.id===(b.dataset.go||b.dataset.id)),{onClose:reopen}));
@@ -429,9 +445,7 @@ async function openEditor(rec,opts={}){
   function linkHTML(){if(r.type!=='work')return'';const L=r.f.links||[];
     const exs=L.map(id=>S.records.find(x=>x.id===id)).filter(x=>x&&x.type==='exhibition');
     const aws=L.map(id=>S.records.find(x=>x.id===id)).filter(x=>x&&x.type==='award');
-    const ac=(kind)=>{if(acFor!==kind)return'';const q=norm(kind==='ex'?lx.title:la.title);if(!q)return'';
-      const pool=S.records.filter(x=>x.type===(kind==='ex'?'exhibition':'award')&&!L.includes(x.id)&&norm(x.f.title).includes(q)).slice(0,6);
-      return pool.length?`<div class="aclist">${pool.map(x=>`<button type="button" data-ac="${x.id}">${esc(x.type==='award'?awardLine(x):exLine(x))}</button>`).join('')}</div>`:''};
+    const ac=kind=>`<div data-acbox="${kind}">${acList(kind)}</div>`;
     return `<div class="links"><h3>전시 이력</h3>
       ${exs.length?`<div class="lchips">${exs.map(x=>`<span class="lchip">${esc(exLine(x))}<button type="button" data-unlink="${x.id}" aria-label="연결 빼기">✕</button></span>`).join('')}</div>`:'<p class="note">아직 연결된 전시가 없어요.</p>'}
       <div class="laddrow"><input id="lx_y" inputmode="numeric" placeholder="연도" value="${esc(lx.y)}" aria-label="전시 연도"><div class="acwrap"><input id="lx_title" placeholder="전시명 (치면 이미 넣은 전시가 떠요)" value="${esc(lx.title)}" autocomplete="off" aria-label="전시명">${ac('ex')}</div><input id="lx_venue" placeholder="장소" value="${esc(lx.venue)}" aria-label="전시 장소"><button type="button" class="btn small" id="lx_add">추가</button></div>
@@ -441,6 +455,12 @@ async function openEditor(rec,opts={}){
       <div class="laddrow"><input id="la_y" inputmode="numeric" placeholder="연도" value="${esc(la.y)}" aria-label="수상 연도"><div class="acwrap"><input id="la_title" placeholder="대회·공모전명" value="${esc(la.title)}" autocomplete="off" aria-label="대회·공모전명">${ac('aw')}</div><input id="la_cat" placeholder="부문" value="${esc(la.cat)}" aria-label="부문"><input id="la_prize" placeholder="수상 내역 (특선 등)" value="${esc(la.prize)}" aria-label="수상 내역"><button type="button" class="btn small" id="la_add">추가</button></div>
       ${covHTML('aw')}
       <p class="note">같은 이름·같은 연도는 새로 만들지 않고 이미 있는 기록에 연결해요. 도록 표지를 같이 넣으면 도록 목록에도 자동으로 들어가요. 내지·상장 사진은 그 전시·수상 상세 페이지에서 넣어요.</p></div>`}
+  function acList(kind){if(acFor!==kind)return'';const q=norm(kind==='ex'?lx.title:la.title);if(!q)return'';const L=r.f.links||[];
+    const pool=S.records.filter(x=>x.type===(kind==='ex'?'exhibition':'award')&&!L.includes(x.id)&&norm(x.f.title).includes(q)).slice(0,6);
+    return pool.length?`<div class="aclist">${pool.map(x=>`<button type="button" data-ac="${x.id}">${esc(x.type==='award'?awardLine(x):exLine(x))}</button>`).join('')}</div>`:''}
+  function pickAC(id){collect();readLinks();const k=acFor;const x=S.records.find(y=>y.id===id);
+    (async()=>{if(x&&k)await attachCover(x,k);if(k)cov[k]='';link(id);if(k==='ex')lx={y:'',title:'',venue:''};else la={y:'',title:'',cat:'',prize:''};acFor=null;draw();later();toast('연결했어요')})()}
+  function bindAC(root){root.querySelectorAll('[data-ac]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>pickAC(b.dataset.ac)})}
   function covHTML(k){return `<div class="covrow">${cov[k]?`<img src="${esc(cov[k])}" alt="도록 표지"><span>도록 표지 준비됨</span><button type="button" class="btn small" data-covrm="${k}">빼기</button>`:`<span class="btn small filebtn">+ 도록 표지 (선택)<input type="file" accept="image/*" data-cov="${k}" aria-label="도록 표지 사진"></span>`}</div>`}
   async function attachCover(rec,kind){const slot=kind==='ex'?'ccover':'acover';if(!cov[kind]||(rec.photos||[]).some(p=>p.slot===slot))return rec;
     const upd={...rec,photos:[...(rec.photos||[]),{slot,src:cov[kind]}]};try{const sv=await store.save(upd,rec);const i=S.records.findIndex(x=>x.id===rec.id);if(i>=0)S.records[i]=sv;await store.photoURLs([sv]);return sv}catch(e){toast(e.message);return rec}}
@@ -484,15 +504,17 @@ async function openEditor(rec,opts={}){
     sh.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{collect();r.photos.splice(+b.dataset.rm,1);draw();later()});
     sh.querySelectorAll('.photos img').forEach(im=>im.onclick=()=>lightbox(im.src));
     /* links */
-    ['lx_title','la_title'].forEach(id=>{const el=sh.querySelector('#'+id);if(!el)return;el.oninput=()=>{const pos=el.selectionStart;readLinks();acFor=id==='lx_title'?'ex':'aw';collect();draw();const n=sh.querySelector('#'+id);n.focus();n.setSelectionRange(pos,pos)}});
+    // 한글 입력(조합 중)을 깨지 않도록 화면 전체를 다시 그리지 않고 추천 목록만 바꿉니다.
+    ['lx_title','la_title'].forEach(id=>{const el=sh.querySelector('#'+id);if(!el)return;const kind=id==='lx_title'?'ex':'aw';
+      el.oninput=()=>{readLinks();acFor=kind;const box=sh.querySelector(`[data-acbox="${kind}"]`);if(box){box.innerHTML=acList(kind);bindAC(box)}}});
     ['lx_y','lx_venue','la_y','la_cat','la_prize'].forEach(id=>{const el=sh.querySelector('#'+id);if(el)el.oninput=readLinks});
     sh.querySelectorAll('[data-cov]').forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;collect();readLinks();try{cov[inp.dataset.cov]=await shrink(f)}catch(e){toast('이미지를 읽지 못했어요')}draw()});
     sh.querySelectorAll('[data-covrm]').forEach(b=>b.onclick=()=>{collect();readLinks();cov[b.dataset.covrm]='';draw()});
-    sh.querySelectorAll('[data-ac]').forEach(b=>b.onclick=async()=>{collect();const k=acFor;const x=S.records.find(y=>y.id===b.dataset.ac);if(x&&k)await attachCover(x,k);if(k)cov[k]='';link(b.dataset.ac);if(acFor==='ex')lx={y:'',title:'',venue:''};else la={y:'',title:'',cat:'',prize:''};acFor=null;draw();later();toast('연결했어요')});
+    bindAC(sh);
     sh.querySelectorAll('[data-unlink]').forEach(b=>b.onclick=()=>{collect();r.f.links=(r.f.links||[]).filter(x=>x!==b.dataset.unlink);draw();later()});
     sh.querySelector('#lx_add')?.addEventListener('click',()=>{collect();addLink('ex')});
     sh.querySelector('#la_add')?.addEventListener('click',()=>{collect();addLink('aw')});
-    ['lx_title','lx_venue','la_title','la_prize'].forEach(id=>sh.querySelector('#'+id)?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();collect();addLink(id.startsWith('lx')?'ex':'aw')}}));
+    ['lx_title','lx_venue','la_title','la_prize'].forEach(id=>sh.querySelector('#'+id)?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();collect();addLink(id.startsWith('lx')?'ex':'aw')}}));
     /* summary & desc tools */
     sh.querySelector('#pick1')?.addEventListener('click',()=>{collect();const d=String(r.f.desc||'').trim();if(!d){toast('긴 설명을 먼저 적어 주세요');return}
       const m=d.match(/^[\s\S]*?[.!?。](?=\s|$)/);r.f.summary=(m?m[0]:d.split('\n')[0]).trim();draw();later();toast('긴 설명의 첫 문장을 넣었어요')});
@@ -774,7 +796,8 @@ async function openAdmin(){const sh=$('#sheet');let list=[],codes=[],notices=[],
         <div class="field"><label for="au_${m.user_id}">무료 기간 끝나는 날</label><input type="date" id="au_${m.user_id}" value="${m.plan_until||''}"></div></div>
         <div class="field"><label for="am_${m.user_id}">메모</label><input id="am_${m.user_id}" value="${esc(m.memo||'')}" placeholder="예: ○○협회 소개, 3월 워크숍 수강생"></div>
         <div class="actions"><button class="btn small primary" data-save="${m.user_id}">저장</button>${m.plan==='friend'?`<button class="btn small" data-six="${m.user_id}">오늘부터 6개월</button>`:''}</div></div>`).join('')||'<div class="empty">회원이 없어요.</div>'}</div>`;
-    box.querySelector('#aq').oninput=e=>{q=e.target.value.trim();const pos=e.target.selectionStart;draw();const el=box.querySelector('#aq');el.focus();el.setSelectionRange(pos,pos)};
+    {const aq=box.querySelector('#aq');const go=()=>{q=aq.value.trim();const pos=aq.selectionStart;draw();const el=box.querySelector('#aq');el.focus();el.setSelectionRange(pos,pos)};
+      aq.oninput=e=>{if(e.isComposing)return;go()};aq.addEventListener('compositionend',go)}
     box.querySelectorAll('[data-six]').forEach(b=>b.onclick=()=>{const d=new Date();d.setMonth(d.getMonth()+6);box.querySelector('#au_'+b.dataset.six).value=d.toISOString().slice(0,10)});
     box.querySelectorAll('[id^=ap_]').forEach(sel=>sel.onchange=()=>{const m=list.find(x=>x.user_id===sel.id.slice(3));m.plan=sel.value;m.memo=box.querySelector('#am_'+m.user_id).value;m.plan_until=box.querySelector('#au_'+m.user_id).value||null;draw()});
     box.querySelector('#npost').onclick=async()=>{const t=box.querySelector('#ntitle').value.trim();if(!t){toast('제목을 적어 주세요');return}
