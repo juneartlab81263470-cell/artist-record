@@ -77,8 +77,15 @@ function byDate(x,y,dir=1){const a=dparts(x),b=dparts(y);if(!a.length||!b.length
   for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return dir*(a[i]-b[i]);
   const cx=String(x.f?.code||''),cy=String(y.f?.code||'');if(cx!==cy){if(!cx||!cy)return cx?-1:1;return dir*cx.localeCompare(cy,undefined,{numeric:true})}
   return dir*((a.length-b.length)||String(x.created||'').localeCompare(String(y.created||'')))}
-const sorted=a=>[...a].sort((x,y)=>byDate(x,y,-1));
-const sortedView=a=>[...a].sort((x,y)=>byDate(x,y,S.sort==='old'?1:-1));
+/* 작품끼리는 관리번호 순 (관리번호 없는 작품은 맨 뒤, 그다음 날짜). 전시·수상 등은 날짜 순 */
+function byOrder(x,y,dir=1){if(x.type==='work'&&y.type==='work'){const cx=String(x.f?.code||'').trim(),cy=String(y.f?.code||'').trim();
+    if(cx&&cy&&cx!==cy)return dir*cx.localeCompare(cy,undefined,{numeric:true});if(!cx!==!cy)return cx?-1:1}
+  return byDate(x,y,dir)}
+const sorted=a=>[...a].sort((x,y)=>byOrder(x,y,-1));
+/* 정렬 방향은 종류마다 따로 기억해요. 전시는 최근 전시가 위, 나머지는 오래된 것(작은 관리번호)이 위 */
+const SORT_DEFAULT={exhibition:'new'};
+const curSort=()=>S.sorts[S.ftype]||SORT_DEFAULT[S.ftype]||'old';
+const sortedView=a=>[...a].sort((x,y)=>byOrder(x,y,curSort()==='old'?1:-1));
 function dataURLtoBlob(u){const [h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]})}
 function blobToDataURL(b){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)})}
 function shrink(file,max=1600){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
@@ -198,7 +205,7 @@ const exLine=x=>[recYear(x),`「${x.f.title}」`,x.f.kind,x.f.venue].filter(Bool
 const cfg=window.APP_CONFIG||{};
 const cloudReady=!!(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&window.supabase);
 const store=cloudReady?CloudStore(cfg):LocalStore();
-const S={records:[],settings:{...DEFAULT_SETTINGS,genres:[...DEFAULT_SETTINGS.genres]},tab:'list',view:'list',sort:'old',plan:null,notice:null,contact:null,ftype:'work',fgenre:'all',user:null,
+const S={records:[],settings:{...DEFAULT_SETTINGS,genres:[...DEFAULT_SETTINGS.genres]},tab:'list',view:'list',sorts:{},plan:null,notice:null,contact:null,ftype:'work',fgenre:'all',user:null,
   out:{preset:'artproof',types:[],years:5,genres:[],photos:true,title:'',layout:'list',desc:'ko',order:[],skip:[]}};
 
 function subline(r){const f=r.f||{};switch(r.type){
@@ -315,13 +322,13 @@ function viewList(){
   ${yearLine()}
   <div class="chips" role="group" aria-label="종류">${['all',...TYPE_ORDER].map(t=>`<button class="chip" data-ft="${t}" aria-pressed="${S.ftype===t}">${t==='all'?'전체':TYPES[t].label}</button>`).join('')}</div>
   <div class="chips" role="group" aria-label="장르">${['all',...S.settings.genres].map(g=>`<button class="chip" data-fg="${esc(g)}" aria-pressed="${S.fgenre===g}">${g==='all'?'모든 장르':esc(g)}</button>`).join('')}</div>
-  <div class="viewtog">${[['list','목록'],['grid','사진 보기'],['table','표 보기']].map(([k,l])=>`<button class="chip" data-vw="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}<button class="chip" id="sortbtn" style="margin-left:auto">${S.sort==='old'?'오래된 순 ↑':'최신 순 ↓'}</button><span class="note" style="align-self:center">${L.length}건</span></div>
+  <div class="viewtog">${[['list','목록'],['grid','사진 보기'],['table','표 보기']].map(([k,l])=>`<button class="chip" data-vw="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}<button class="chip" id="sortbtn" style="margin-left:auto">${curSort()==='old'?'오래된 순 ↑':'최신 순 ↓'}</button><span class="note" style="align-self:center">${L.length}건</span></div>
   <div class="${S.view==='grid'?'pgrid':S.view==='table'?'':'list'}">${L.length?(S.view==='table'?tableHTML(sortedView(L)):sortedView(L).map(S.view==='grid'?pcard:card).join('')):R.length?`<div class="empty">이 조건에 맞는 기록이 없어요.</div>`:`<div class="empty">아직 기록이 없어요.<br>아래 <b>+ 추가</b>로 첫 기록을 남겨 보세요.<br><br>작품, 전시, 수상, 도록, 강의를 기록해 두면<br>출력 탭에서 제출처별 문서로 골라 뽑을 수 있어요.</div>`}</div>`;
   document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{S.ftype=(b.classList.contains('stat')&&S.ftype===b.dataset.ft)?'all':b.dataset.ft;render()});
   document.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{S.fgenre=b.dataset.fg;render()});
   bindInstall();
   $('#ncl')?.addEventListener('click',()=>{try{localStorage.setItem('noticeSeen',String(S.notice.id))}catch(e){}S.notice=null;render()});
-  $('#sortbtn').onclick=()=>{S.sort=S.sort==='old'?'new':'old';render()};
+  $('#sortbtn').onclick=()=>{S.sorts[S.ftype]=curSort()==='old'?'new':'old';render()};
   document.querySelectorAll('[data-vw]').forEach(b=>b.onclick=()=>{S.view=b.dataset.vw;render()});
   document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openDetail(S.records.find(r=>r.id===b.dataset.id)));
   $('#sync')?.addEventListener('click',()=>syncNow(false));
@@ -666,7 +673,7 @@ function selection(){const o=S.out;const cut=o.years?`${new Date().getFullYear()
   const contest=new Set(PRESETS[o.preset].noContest?S.records.filter(r=>r.type==='exhibition'&&r.f.kind==='공모전').map(r=>r.id):[]);
   return sorted(S.records.filter(r=>!contest.has(r.id)&&!(r.type==='catalog'&&contest.has(r.f.exhibitionId))&&o.types.includes(r.type)&&((r.genres||[]).some(g=>o.genres.includes(g))||(!one&&!(r.genres||[]).length))&&(!cut||dateOf(r)>=cut)&&!(r.type==='work'&&o.skip.includes(r.id))))}
 function orderedWorks(sel){const o=S.out;const ws=sel.filter(r=>r.type==='work');const idx=id=>{const i=o.order.indexOf(id);return i<0?1e9:i};
-  return ws.sort((a,b)=>idx(a.id)-idx(b.id)||byDate(a,b))}
+  return ws.sort((a,b)=>idx(a.id)-idx(b.id)||byOrder(a,b))}
 function candidateWorks(){const o=S.out;const keep=o.skip;o.skip=[];const all=orderedWorks(selection());o.skip=keep;return all}
 function workTitles(f){return [f.titleHan,f.titleEn].filter(Boolean).join(' / ')}
 function workMeta(f){return [f.year,f.medium,f.size,f.edition].filter(Boolean).join(' · ')}
@@ -962,7 +969,7 @@ function viewSet(){const s=S.settings;
   $('#codego')?.addEventListener('click',async()=>{const c=$('#code').value.trim();if(!c)return;try{const r=await store.redeem(c);toast(redeemMsg(r));S.plan=await store.myPlan();render()}catch(e){toast('초대 코드를 적용하지 못했어요')}});
   $('#chpw')?.addEventListener('click',()=>viewLogin('newpw'));
   $('#out')?.addEventListener('click',async()=>{await store.signOut();S.records=[];S.user=null;viewLogin('in')});
-  $('#csv').onclick=()=>{const ws=[...S.records.filter(r=>r.type==='work')].sort((a,b)=>byDate(a,b));
+  $('#csv').onclick=()=>{const ws=[...S.records.filter(r=>r.type==='work')].sort((a,b)=>byOrder(a,b));
     const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
     const rows=[['순번','관리번호','국문 제목','한문 제목','영문 제목','장르','제작연도','제작일','크기','기법·재료','바탕 재료','에디션','소재','수상','작품 설명']];
     ws.forEach((r,i)=>{const f=r.f;rows.push([i+1,f.code,f.title,f.titleHan,f.titleEn,(r.genres||[]).join(', '),f.year,f.made,f.size,f.medium,f.base,f.edition,f.subject,awardsFor(r).join(' / '),f.desc])});
