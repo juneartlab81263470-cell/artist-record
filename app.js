@@ -623,7 +623,7 @@ async function openEditor(rec,opts={}){
       ${ph.length?`<div class="photos">${ph.map(([p,i])=>`<div class="pghead"><img src="${esc(store.url(p))}" alt="${s.l}"><button type="button" data-rm="${i}" aria-label="사진 빼기">✕</button></div>`).join('')}</div>`:`<div class="note">아직 사진이 없어요.</div>`}</div>`}
   function collect(){if(!sh.querySelector('#ef'))return;const T=TYPES[r.type];for(const fd of T.fields){const el=sh.querySelector('#f_'+fd.k);if(el)r.f[fd.k]=el.value.trim()}
     const cb=[...sh.querySelectorAll('.checks:not(.lk) input')];if(cb.length)r.genres=cb.filter(c=>c.checked).map(c=>c.value);
-    const go=sh.querySelector('#gother');if(go&&go.value.trim()){for(const g of go.value.split(/[,·]/).map(x=>x.trim()).filter(Boolean))if(!r.genres.includes(g))r.genres.push(g);go.value=''}}
+    const go=sh.querySelector('#gother');if(go&&go.value.trim()){for(const g of go.value.split(/[,·]/).map(x=>x.trim()).filter(Boolean))if(!r.genres.includes(g))r.genres.push(g)}}
   async function save(){if(busy)return;clearTimeout(tmr);tmr=null;collect();if(!r.f.title){toast(TYPES[r.type].fields[0].l+'을(를) 적어 주세요');sh.querySelector('#f_title')?.focus();return}
     const miss=TYPES[r.type].fields.find(fd=>fd.req&&fd.k!=='title'&&!r.f[fd.k]);if(miss){toast(miss.l+'을(를) 골라 주세요');sh.querySelector('#f_'+miss.k)?.focus();return}
     const keep=new Set(TYPES[r.type].slots.map(s=>s.k));r.photos=r.photos.filter(p=>keep.has(p.slot));
