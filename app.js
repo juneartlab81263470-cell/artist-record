@@ -538,6 +538,7 @@ async function openEditor(rec,opts={}){
     <div class="wrap" style="padding-bottom:40px"><form class="form" id="ef" novalidate>
       ${restored?`<div class="banner draftb"><span>임시저장된 내용을 불러왔어요 <small>(${new Date(restored).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})})</small></span><button type="button" class="btn small" id="dropdraft">임시저장 버리기</button></div>`:''}
       ${isNew?`<div><span class="flabel">무엇을 기록할까요?</span><div class="typesel">${TYPE_ORDER.map(t=>`<button type="button" data-t="${t}" aria-pressed="${r.type===t}">${TYPES[t].label}</button>`).join('')}</div></div>`:''}
+      ${r.type==='work'?T.slots.map(s=>slotHTML(s)).join(''):''}
       ${fieldsHTML(T)}
       ${linkHTML()}
       ${r.type==='work'?`<div class="draft"><div class="sh2"><b>작품 설명 도우미</b><span class="actions"><button type="button" class="btn small primary" id="helpq">내 이야기로 쓰기</button><button type="button" class="btn small" id="mkdraft">입력한 내용으로 초안</button></span></div>
@@ -547,7 +548,7 @@ async function openEditor(rec,opts={}){
         ${draft?`<div class="draftbox">${esc(draft.ko)}${draft.en?`<hr><span lang="en">${esc(draft.en)}</span>`:''}</div><div class="actions">${replaceAsk?`<span class="note">이미 적힌 긴 설명이 있어요. 초안으로 바꿀까요?</span><button type="button" class="btn small primary" id="usedraft2">바꾸기</button><button type="button" class="btn small" id="nodraft">그대로 두기</button>`:`<button type="button" class="btn small primary" id="usedraft">이 초안을 긴 설명에 넣기</button>`}</div>`:''}</div>`:''}
       <div><span class="flabel">장르 (여러 개 선택 가능)</span><div class="checks">${[...S.settings.genres,...r.genres.filter(g=>!S.settings.genres.includes(g))].map((g,i)=>`<label><input type="checkbox" id="g${i}" value="${esc(g)}" ${r.genres.includes(g)?'checked':''}>${esc(g)}</label>`).join('')}</div>
         <div class="field" style="margin-top:8px"><label for="gother">기타 (목록에 없으면 직접 입력)</label><input id="gother" placeholder="예: 판각캘리그라피, 도자, 섬유미술"></div></div>
-      ${T.slots.map(s=>slotHTML(s)).join('')}
+      ${r.type!=='work'?T.slots.map(s=>slotHTML(s)).join(''):''}
       ${!isNew?`<div class="confirm">${confirmDel?`정말 지울까요? 되돌릴 수 없어요. <button type="button" class="btn small danger" id="delyes">지우기</button><button type="button" class="btn small" id="delno">취소</button>`:`<button type="button" class="btn small danger" id="del">이 기록 지우기</button>`}</div>`:''}
     </form></div>`;
     if(keepY)sh.querySelector('.wrap').scrollTop=keepY;
