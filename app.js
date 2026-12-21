@@ -313,7 +313,7 @@ async function afterLogin(){
 function viewList(){
   const R=S.records;
   const counts=TYPE_ORDER.map(t=>[t,R.filter(r=>r.type===t||(t==='catalog'&&catOf(r))).length]);
-  const L=R.filter(r=>(S.ftype==='all'||r.type===S.ftype||(S.ftype==='catalog'&&catOf(r)))&&(S.fgenre==='all'||(r.genres||[]).includes(S.fgenre)));
+  const L=R.filter(r=>(r.type===S.ftype||(S.ftype==='catalog'&&catOf(r)))&&(S.fgenre==='all'||(r.genres||[]).includes(S.fgenre)));
   $('#app').innerHTML=`
   <div class="top"><div><h1 class="wm" role="img" aria-label="JALP · JuneArtLab Portfolio"></h1><div class="sub">${esc(S.settings.name||'작가')} · 한 번 기록하고 제출처마다 골라 출력</div></div>${store.mode==='cloud'?'<button class="btn small" id="sync" aria-label="다른 기기에서 넣은 기록 불러오기">↻ 새로고침</button>':''}</div>
   ${installBanner()}
@@ -322,11 +322,11 @@ function viewList(){
   ${store.mode==='local'?`<div class="banner"><span><span class="syncdot local"></span>체험 모드예요. 기록이 이 기기에만 저장돼요.</span></div>`:''}
   <div class="stats">${counts.map(([t,n])=>`<button class="stat" data-ft="${t}" aria-pressed="${S.ftype===t}"><b>${n}</b><span>${TYPES[t].label}</span></button>`).join('')}</div>
   ${yearLine()}
-  <div class="chips" role="group" aria-label="종류">${['all',...TYPE_ORDER].map(t=>`<button class="chip" data-ft="${t}" aria-pressed="${S.ftype===t}">${t==='all'?'전체':TYPES[t].label}</button>`).join('')}</div>
+  <div class="chips" role="group" aria-label="종류">${TYPE_ORDER.map(t=>`<button class="chip" data-ft="${t}" aria-pressed="${S.ftype===t}">${TYPES[t].label}</button>`).join('')}</div>
   <div class="chips" role="group" aria-label="장르">${['all',...S.settings.genres].map(g=>`<button class="chip" data-fg="${esc(g)}" aria-pressed="${S.fgenre===g}">${g==='all'?'모든 장르':esc(g)}</button>`).join('')}</div>
   <div class="viewtog">${[['list','목록'],['grid','사진 보기'],['table','표 보기']].map(([k,l])=>`<button class="chip" data-vw="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}<button class="chip" id="sortbtn" style="margin-left:auto">${curSort()==='old'?'오래된 순 ↑':'최신 순 ↓'}</button><span class="note" style="align-self:center">${L.length}건</span></div>
   <div class="${S.view==='grid'?'pgrid':S.view==='table'?'':'list'}">${L.length?(S.view==='table'?tableHTML(sortedView(L)):sortedView(L).map(S.view==='grid'?pcard:card).join('')):R.length?`<div class="empty">이 조건에 맞는 기록이 없어요.</div>`:`<div class="empty">아직 기록이 없어요.<br>아래 <b>+ 추가</b>로 첫 기록을 남겨 보세요.<br><br>작품, 전시, 수상, 도록, 강의를 기록해 두면<br>출력 탭에서 제출처별 문서로 골라 뽑을 수 있어요.</div>`}</div>`;
-  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{S.ftype=(b.classList.contains('stat')&&S.ftype===b.dataset.ft)?'all':b.dataset.ft;render()});
+  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{S.ftype=b.dataset.ft;render()});
   document.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{S.fgenre=b.dataset.fg;render()});
   bindInstall();
   $('#ncl')?.addEventListener('click',()=>{try{localStorage.setItem('noticeSeen',String(S.notice.id))}catch(e){}S.notice=null;render()});
@@ -444,7 +444,7 @@ function card(r){const p=firstPh(r);const T=TYPES[r.type];const nPh=(r.photos||[
 /* ---------- editor ---------- */
 async function openEditor(rec,opts={}){
   const isNew=!rec;const dkey=rec?rec.id:'new';
-  const blank=()=>({id:uid(),type:S.ftype!=='all'?S.ftype:'work',f:{},genres:S.fgenre!=='all'?[S.fgenre]:[],photos:[],created:new Date().toISOString()});
+  const blank=()=>({id:uid(),type:S.ftype||'work',f:{},genres:S.fgenre!=='all'?[S.fgenre]:[],photos:[],created:new Date().toISOString()});
   let r=rec?JSON.parse(JSON.stringify(rec)):blank();
   let restored=null;try{const d=await Drafts.get(dkey);if(d&&d.r&&(isNew||d.r.id===rec.id)){r=d.r;restored=d.ts||Date.now()}}catch(e){}
   const sh=$('#sheet');let confirmDel=false,busy=false,yearOk=false,draft=null,helpQ=false,qa={},replaceAsk=false;
