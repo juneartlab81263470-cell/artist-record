@@ -314,3 +314,10 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .wc2 > *{min-width:0}
 .wc2 input{width:100%}
 .lchip small{color:var(--muted)}
+
+/* 예시 글씨(placeholder): 실제로 적힌 글과 헷갈리지 않게 연한 파란색 + 기울임 */
+input::placeholder,textarea::placeholder{color:#8aa4c8;font-style:italic;opacity:1}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:#6f87a8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) input::placeholder,:root:not([data-theme="light"]) textarea::placeholder{color:#6f87a8}}
+.field.miss input{border-color:#c98a2b;box-shadow:0 0 0 2px #c98a2b33}
+.field.miss label{color:#b0731c}
