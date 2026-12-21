@@ -77,8 +77,10 @@ function byDate(x,y,dir=1){const a=dparts(x),b=dparts(y);if(!a.length||!b.length
   for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return dir*(a[i]-b[i]);
   const cx=String(x.f?.code||''),cy=String(y.f?.code||'');if(cx!==cy){if(!cx||!cy)return cx?-1:1;return dir*cx.localeCompare(cy,undefined,{numeric:true})}
   return dir*((a.length-b.length)||String(x.created||'').localeCompare(String(y.created||'')))}
-/* 작품끼리는 관리번호 순 (관리번호 없는 작품은 맨 뒤, 그다음 날짜). 전시·수상 등은 날짜 순 */
-function byOrder(x,y,dir=1){if(x.type==='work'&&y.type==='work'){const cx=String(x.f?.code||'').trim(),cy=String(y.f?.code||'').trim();
+/* 작품끼리는 제작연도 → 관리번호 순 (기록한 날짜가 아니에요). 전시·수상 등은 전시·수상 날짜 순 */
+function byOrder(x,y,dir=1){if(x.type==='work'&&y.type==='work'){const ya=dparts(x)[0],yb=dparts(y)[0];
+    if(!ya!==!yb)return ya?-1:1;if(ya&&yb&&ya!==yb)return dir*(ya-yb);
+    const cx=String(x.f?.code||'').trim(),cy=String(y.f?.code||'').trim();
     if(cx&&cy&&cx!==cy)return dir*cx.localeCompare(cy,undefined,{numeric:true});if(!cx!==!cy)return cx?-1:1}
   return byDate(x,y,dir)}
 const sorted=a=>[...a].sort((x,y)=>byOrder(x,y,-1));
