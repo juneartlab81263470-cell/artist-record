@@ -418,7 +418,7 @@ function pcard(r){const p=firstPh(r);const u=p&&store.url(p);const T=TYPES[r.typ
   return `<button class="pcard" data-id="${r.id}"><span class="pimg">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:T.label[0]}</span><span class="pm"><b>${esc(r.f.title||'(제목 없음)')}</b>${Drafts.ids.has(r.id)?'<span class="pill draftpill">임시저장 있음</span>':''}<span>${esc(r.type==='work'?workTitles(r.f)||workMeta(r.f):subline(r))}</span>${r.type==='work'&&workTitles(r.f)?`<span>${esc(workMeta(r.f))}</span>`:''}</span></button>`}
 function card(r){const p=firstPh(r);const T=TYPES[r.type];const nPh=(r.photos||[]).length;const u=p&&store.url(p);
   return `<button class="card" data-id="${r.id}">${u?`<img class="thumb" src="${esc(u)}" alt="" loading="lazy">`:`<span class="thumb">${T.label[0]}</span>`}
-  <span class="meta"><span class="t">${esc(r.f.title||'(제목 없음)')}</span><span class="d">${esc(subline(r))}</span>
+  <span class="meta"><span class="t">${esc(r.f.title||'(제목 없음)')}</span>${r.type==='work'&&workTitles(r.f)?`<span class="d">${esc(workTitles(r.f))}</span>`:''}<span class="d">${esc(subline(r))}</span>
   <span class="tags"><span class="pill type">${asCat(r)?T.label+' 도록':T.label}</span>${(r.genres||[]).map(g=>`<span class="pill">${esc(g)}</span>`).join('')}${nPh?`<span class="pill">사진 ${nPh}</span>`:''}${Drafts.ids.has(r.id)?'<span class="pill draftpill">임시저장 있음</span>':''}</span></span></button>`}
 
 /* ---------- editor ---------- */
@@ -429,10 +429,12 @@ async function openEditor(rec,opts={}){
   let restored=null;try{const d=await Drafts.get(dkey);if(d&&d.r&&(isNew||d.r.id===rec.id)){r=d.r;restored=d.ts||Date.now()}}catch(e){}
   const sh=$('#sheet');let confirmDel=false,busy=false,draft=null,helpQ=false,qa={},replaceAsk=false;
   let lx={y:'',title:'',venue:''},la={y:'',title:'',cat:'',prize:''},acFor=null,cov={ex:'',aw:''};
+  let showAll={ex:false,aw:false},wc={code:'',title:'',han:'',en:''};const dropWid=new Set();
+  const PW=()=>(r.pw=r.pw||{add:[],del:[],neu:[]});
   const DONE=()=>{};
   /* --- autosave --- */
   let tmr=null;
-  const snapshot=()=>JSON.stringify({f:r.f,genres:r.genres,photos:r.photos.map(p=>p.path||(p.src||'').length),type:r.type});
+  const snapshot=()=>JSON.stringify({f:r.f,genres:r.genres,photos:r.photos.map(p=>p.path||(p.src||'').length),type:r.type,...(r.pw&&(r.pw.add.length||r.pw.del.length||r.pw.neu.length)?{pw:r.pw}:{})});
   const origSnap=rec?JSON.stringify({f:rec.f,genres:rec.genres,photos:rec.photos.map(p=>p.path||(p.src||'').length),type:rec.type}):null;
   async function autosave(){clearTimeout(tmr);tmr=null;if(busy||!sh.querySelector('#ef'))return;collect();
     const empty=isNew&&!Object.values(r.f).some(v=>Array.isArray(v)?v.length:String(v||'').trim())&&!r.photos.length;
@@ -442,19 +444,57 @@ async function openEditor(rec,opts={}){
   const onHide=()=>{if(document.visibilityState==='hidden'&&tmr)autosave()};
   document.addEventListener('visibilitychange',onHide);
   /* --- links (work only) --- */
-  function linkHTML(){if(r.type!=='work')return'';const L=r.f.links||[];
-    const exs=L.map(id=>S.records.find(x=>x.id===id)).filter(x=>x&&x.type==='exhibition');
-    const aws=L.map(id=>S.records.find(x=>x.id===id)).filter(x=>x&&x.type==='award');
+  function isLinked(x){return (r.f.links||[]).includes(x.id)||(x.type==='award'&&x.f.workId===r.id&&!dropWid.has(x.id))}
+  function checkList(type){const all=sorted(S.records.filter(x=>x.type===type));if(!all.length)return'';const k=type==='exhibition'?'ex':'aw';
+    const on=all.filter(isLinked),off=all.filter(x=>!isLinked(x));const lim=6;const show=[...on,...(showAll[k]?off:off.slice(0,lim))];
+    return `<div class="checks lk">${show.map(x=>`<label><input type="checkbox" data-lk="${x.id}" ${isLinked(x)?'checked':''}>${esc(x.type==='award'?awardLine(x):exLine(x))}</label>`).join('')}</div>
+      ${off.length>lim?`<button type="button" class="btn small" data-more="${k}">${showAll[k]?'접기':`나머지 ${off.length-lim}개 더 보기`}</button>`:''}`}
+  function linkHTML(){if(r.type!=='work')return wlHTML();
+    const nEx=S.records.some(x=>x.type==='exhibition'),nAw=S.records.some(x=>x.type==='award');
     const ac=kind=>`<div data-acbox="${kind}">${acList(kind)}</div>`;
-    return `<div class="links"><h3>전시 이력</h3>
-      ${exs.length?`<div class="lchips">${exs.map(x=>`<span class="lchip">${esc(exLine(x))}<button type="button" data-unlink="${x.id}" aria-label="연결 빼기">✕</button></span>`).join('')}</div>`:'<p class="note">아직 연결된 전시가 없어요.</p>'}
+    return `<div class="links"><h3>이 작품이 나간 전시</h3>
+      ${nEx?`<p class="note">체크하면 그 전시 기록에 출품작으로 자동으로 떠요.</p>${checkList('exhibition')}`:'<p class="note">아직 기록한 전시가 없어요. 아래에 적으면 전시 기록이 새로 만들어져요.</p>'}
+      <span class="flabel">목록에 없는 전시 새로 넣기</span>
       <div class="laddrow"><input id="lx_y" inputmode="numeric" placeholder="연도" value="${esc(lx.y)}" aria-label="전시 연도"><div class="acwrap"><input id="lx_title" placeholder="전시명 (치면 이미 넣은 전시가 떠요)" value="${esc(lx.title)}" autocomplete="off" aria-label="전시명">${ac('ex')}</div><input id="lx_venue" placeholder="장소" value="${esc(lx.venue)}" aria-label="전시 장소"><button type="button" class="btn small" id="lx_add">추가</button></div>
       ${covHTML('ex')}
-      <h3>수상 이력</h3>
-      ${aws.length?`<div class="lchips">${aws.map(x=>`<span class="lchip">${esc(awardLine(x))}<button type="button" data-unlink="${x.id}" aria-label="연결 빼기">✕</button></span>`).join('')}</div>`:'<p class="note">아직 연결된 수상이 없어요.</p>'}
+      <h3>이 작품으로 받은 상</h3>
+      ${nAw?`<p class="note">체크하면 그 수상 기록에 수상작으로 자동으로 떠요.</p>${checkList('award')}`:'<p class="note">아직 기록한 수상이 없어요. 상을 받았다면 아래에 적어 주세요.</p>'}
+      <span class="flabel">목록에 없는 상 새로 넣기</span>
       <div class="laddrow"><input id="la_y" inputmode="numeric" placeholder="연도" value="${esc(la.y)}" aria-label="수상 연도"><div class="acwrap"><input id="la_title" placeholder="대회·공모전명" value="${esc(la.title)}" autocomplete="off" aria-label="대회·공모전명">${ac('aw')}</div><input id="la_cat" placeholder="부문" value="${esc(la.cat)}" aria-label="부문"><input id="la_prize" placeholder="수상 내역 (특선 등)" value="${esc(la.prize)}" aria-label="수상 내역"><button type="button" class="btn small" id="la_add">추가</button></div>
       ${covHTML('aw')}
       <p class="note">같은 이름·같은 연도는 새로 만들지 않고 이미 있는 기록에 연결해요. 도록 표지를 같이 넣으면 도록 목록에도 자동으로 들어가요. 내지·상장 사진은 그 전시·수상 상세 페이지에서 넣어요.</p></div>`}
+  /* --- 전시·수상 쪽 출품작 (저장할 때 작품 기록에 반영) --- */
+  const wName=f=>[`「${f.title||'(제목 없음)'}」`,f.titleHan,f.titleEn,f.code&&'#'+f.code].filter(Boolean).join(' ');
+  function curWorks(){const pw=PW();const base=(rec&&rec.type===r.type?worksOf(r):[]).filter(w=>!pw.del.includes(w.id));
+    const add=pw.add.map(id=>S.records.find(w=>w.id===id)).filter(w=>w&&!base.includes(w));return [...base,...add]}
+  function wlHTML(){if(r.type!=='exhibition'&&r.type!=='award')return'';const isEx=r.type==='exhibition';const ws=curWorks(),neu=PW().neu;
+    return `<div class="links"><h3>${isEx?'출품작':'수상작'}</h3>
+      ${ws.length||neu.length?`<div class="lchips">${ws.map(w=>`<span class="lchip">${esc(wName(w.f))}<button type="button" data-wrm="${w.id}" aria-label="빼기">✕</button></span>`).join('')}${neu.map(n=>`<span class="lchip">${esc(wName(n))} <small>(새 작품)</small><button type="button" data-wrmn="${n.tid}" aria-label="빼기">✕</button></span>`).join('')}</div>`:`<p class="note">아직 넣은 작품이 없어요.</p>`}
+      <div class="laddrow"><input id="wc_code" placeholder="관리번호" value="${esc(wc.code)}" autocomplete="off" aria-label="관리번호"><div class="acwrap"><input id="wc_title" placeholder="국문 제목 (치면 이미 넣은 작품이 떠요)" value="${esc(wc.title)}" autocomplete="off" aria-label="국문 제목"><div data-acbox="wk">${wkList()}</div></div></div>
+      <div class="wc2"><input id="wc_han" placeholder="한문 제목" value="${esc(wc.han)}" aria-label="한문 제목"><input id="wc_en" placeholder="영문 제목" value="${esc(wc.en)}" aria-label="영문 제목"><button type="button" class="btn small" id="wc_add">추가</button></div>
+      <p class="note">관리번호나 제목을 치면 이미 기록한 작품이 떠요. 고르면 그 작품에 연결되고, 없는 작품이면 저장할 때 작품 기록이 새로 만들어져 작품 목록에도 나와요. 관리번호가 같으면 같은 작품으로 봐요.</p></div>`}
+  function wkList(){if(acFor!=='wk')return'';const qc=norm(wc.code),qt=norm(wc.title);if(!qc&&!qt)return'';const on=new Set(curWorks().map(w=>w.id));
+    const pool=S.records.filter(w=>w.type==='work'&&!on.has(w.id)&&((qc&&norm(w.f.code).startsWith(qc))||(qt&&norm([w.f.title,w.f.titleHan,w.f.titleEn].join(' ')).includes(qt)))).slice(0,6);
+    return pool.length?`<div class="aclist">${pool.map(w=>`<button type="button" data-wpick="${w.id}">${esc(wName(w.f))}<small>${esc(workMeta(w.f))}</small></button>`).join('')}</div>`:''}
+  function readWC(){const v=id=>sh.querySelector('#'+id)?.value??'';if(sh.querySelector('#wc_title'))wc={code:v('wc_code').trim(),title:v('wc_title'),han:v('wc_han'),en:v('wc_en')}}
+  function pickWork(id,msg){const pw=PW();pw.del=pw.del.filter(x=>x!==id);if(!curWorks().some(w=>w.id===id))pw.add.push(id);
+    wc={code:'',title:'',han:'',en:''};acFor=null;draw();later();toast(msg||'작품을 넣었어요. 저장하면 작품 쪽에도 함께 나와요')}
+  function addWC(){readWC();const t=wc.title.trim(),code=wc.code.trim();const works=S.records.filter(w=>w.type==='work');
+    if(!t&&!code){toast('관리번호나 작품 제목을 적어 주세요');return}
+    if(code){const same=works.find(w=>norm(w.f.code)===norm(code));if(same){pickWork(same.id,`관리번호 ${code} 「${same.f.title}」 작품이에요. 그 작품에 연결했어요`);return}
+      if(PW().neu.some(n=>norm(n.code)===norm(code))){toast('이미 넣은 관리번호예요');return}}
+    if(!t){toast(`관리번호 ${code} 작품이 없어요. 새 작품이면 국문 제목도 적어 주세요`);return}
+    if(!code){const same=works.find(w=>norm(w.f.title)===norm(t));if(same){pickWork(same.id,`「${same.f.title}」 작품이 이미 있어서 그 작품에 연결했어요`);return}}
+    PW().neu.push({tid:uid(),title:t,titleHan:wc.han.trim(),titleEn:wc.en.trim(),code});wc={code:'',title:'',han:'',en:''};acFor=null;draw();later();toast('새 작품으로 넣었어요. 저장하면 작품 목록에도 생겨요')}
+  async function applyWorks(rc,pw){if(!pw)return;const put=async(w,f)=>{const sv=await store.save({...w,f},w);const i=S.records.findIndex(x=>x.id===w.id);if(i>=0)S.records[i]=sv;return sv};
+    const add=[...pw.add];
+    for(const n of pw.neu){const same=n.code&&S.records.find(w=>w.type==='work'&&norm(w.f.code)===norm(n.code));if(same){add.push(same.id);continue}
+      if(S.plan&&S.records.filter(x=>x.type==='work').length>=S.plan.work_limit){toast(`지금 등급에서는 작품을 ${S.plan.work_limit}점까지 올릴 수 있어서 「${n.title}」은(는) 만들지 못했어요`);continue}
+      const f={title:n.title,links:[rc.id]};if(n.titleHan)f.titleHan=n.titleHan;if(n.titleEn)f.titleEn=n.titleEn;if(n.code)f.code=n.code;
+      const sv=await store.save({id:uid(),type:'work',f,genres:[...(rc.genres||[])],photos:[],created:new Date().toISOString()},null);S.records.push(sv);if(S.plan)S.plan.work_count++}
+    for(const id of add){const w=S.records.find(x=>x.id===id);if(w&&!linksOf(w).includes(rc.id))await put(w,{...w.f,links:[...linksOf(w),rc.id]})}
+    for(const id of pw.del){const w=S.records.find(x=>x.id===id);if(w&&linksOf(w).includes(rc.id))await put(w,{...w.f,links:linksOf(w).filter(x=>x!==rc.id)});
+      if(rc.type==='award'&&rc.f.workId===id){const cur=S.records.find(x=>x.id===rc.id);const f={...cur.f};delete f.workId;await put(cur,f)}}}
   function acList(kind){if(acFor!==kind)return'';const q=norm(kind==='ex'?lx.title:la.title);if(!q)return'';const L=r.f.links||[];
     const pool=S.records.filter(x=>x.type===(kind==='ex'?'exhibition':'award')&&!L.includes(x.id)&&norm(x.f.title).includes(q)).slice(0,6);
     return pool.length?`<div class="aclist">${pool.map(x=>`<button type="button" data-ac="${x.id}">${esc(x.type==='award'?awardLine(x):exLine(x))}</button>`).join('')}</div>`:''}
@@ -495,8 +535,8 @@ async function openEditor(rec,opts={}){
     sh.querySelector('#cancel').onclick=()=>{if(tmr)autosave();closeSheet()};
     sh.querySelector('#save').onclick=save;
     sh.querySelector('#ef').onsubmit=e=>{e.preventDefault();save()};
-    sh.querySelector('#ef').addEventListener('input',e=>{if(/^(lx_|la_)/.test(e.target.id||''))return;later();if(e.target.id==='f_summary'||e.target.id==='f_desc'||e.target.id==='f_descEn')tools()});
-    sh.querySelector('#ef').addEventListener('change',e=>{if(!/^(lx_|la_)/.test(e.target.id||''))later()});
+    sh.querySelector('#ef').addEventListener('input',e=>{if(/^(lx_|la_|wc_)/.test(e.target.id||''))return;later();if(e.target.id==='f_summary'||e.target.id==='f_desc'||e.target.id==='f_descEn')tools()});
+    sh.querySelector('#ef').addEventListener('change',e=>{if(!/^(lx_|la_|wc_)/.test(e.target.id||''))later()});
     sh.querySelector('#dropdraft')?.addEventListener('click',async()=>{await Drafts.del(dkey);r=rec?JSON.parse(JSON.stringify(rec)):blank();restored=null;draw();toast('임시저장을 버렸어요')});
     sh.querySelectorAll('input[type=file]').forEach(inp=>inp.onchange=async()=>{collect();const slot=inp.dataset.slot;
       if(!inp.multiple)r.photos=r.photos.filter(p=>p.slot!==slot);
@@ -511,6 +551,17 @@ async function openEditor(rec,opts={}){
     sh.querySelectorAll('[data-cov]').forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;collect();readLinks();try{cov[inp.dataset.cov]=await shrink(f)}catch(e){toast('이미지를 읽지 못했어요')}draw()});
     sh.querySelectorAll('[data-covrm]').forEach(b=>b.onclick=()=>{collect();readLinks();cov[b.dataset.covrm]='';draw()});
     bindAC(sh);
+    sh.querySelectorAll('[data-lk]').forEach(c=>c.onchange=()=>{collect();readLinks();const id=c.dataset.lk;const x=S.records.find(y=>y.id===id);
+      if(c.checked){link(id);dropWid.delete(id)}else{r.f.links=(r.f.links||[]).filter(v=>v!==id);if(x&&x.type==='award'&&x.f.workId===r.id)dropWid.add(id)}draw();later()});
+    sh.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{collect();readLinks();showAll[b.dataset.more]=!showAll[b.dataset.more];draw()});
+    const bindWK=root=>root.querySelectorAll('[data-wpick]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{collect();pickWork(b.dataset.wpick)}});
+    ['wc_code','wc_title'].forEach(id=>{const el=sh.querySelector('#'+id);if(el)el.oninput=()=>{readWC();acFor='wk';const box=sh.querySelector('[data-acbox="wk"]');if(box){box.innerHTML=wkList();bindWK(box)}}});
+    ['wc_han','wc_en'].forEach(id=>{const el=sh.querySelector('#'+id);if(el)el.oninput=readWC});
+    bindWK(sh);
+    sh.querySelector('#wc_add')?.addEventListener('click',()=>{collect();addWC()});
+    ['wc_code','wc_title','wc_han','wc_en'].forEach(id=>sh.querySelector('#'+id)?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();collect();addWC()}}));
+    sh.querySelectorAll('[data-wrm]').forEach(b=>b.onclick=()=>{collect();readWC();const pw=PW();const id=b.dataset.wrm;if(pw.add.includes(id))pw.add=pw.add.filter(x=>x!==id);else pw.del.push(id);draw();later()});
+    sh.querySelectorAll('[data-wrmn]').forEach(b=>b.onclick=()=>{collect();readWC();const pw=PW();pw.neu=pw.neu.filter(n=>n.tid!==b.dataset.wrmn);draw();later()});
     sh.querySelectorAll('[data-unlink]').forEach(b=>b.onclick=()=>{collect();r.f.links=(r.f.links||[]).filter(x=>x!==b.dataset.unlink);draw();later()});
     sh.querySelector('#lx_add')?.addEventListener('click',()=>{collect();addLink('ex')});
     sh.querySelector('#la_add')?.addEventListener('click',()=>{collect();addLink('aw')});
@@ -560,7 +611,7 @@ async function openEditor(rec,opts={}){
       <span class="btn small filebtn">${ph.length&&!s.multi?'바꾸기':'사진 추가'}<input type="file" accept="image/*" data-slot="${s.k}" ${s.multi?'multiple':''} aria-label="${s.l} 사진 추가"></span></div>
       ${ph.length?`<div class="photos">${ph.map(([p,i])=>`<div class="pghead"><img src="${esc(store.url(p))}" alt="${s.l}"><button type="button" data-rm="${i}" aria-label="사진 빼기">✕</button></div>`).join('')}</div>`:`<div class="note">아직 사진이 없어요.</div>`}</div>`}
   function collect(){if(!sh.querySelector('#ef'))return;const T=TYPES[r.type];for(const fd of T.fields){const el=sh.querySelector('#f_'+fd.k);if(el)r.f[fd.k]=el.value.trim()}
-    const cb=[...sh.querySelectorAll('.checks input')];if(cb.length)r.genres=cb.filter(c=>c.checked).map(c=>c.value);
+    const cb=[...sh.querySelectorAll('.checks:not(.lk) input')];if(cb.length)r.genres=cb.filter(c=>c.checked).map(c=>c.value);
     const go=sh.querySelector('#gother');if(go&&go.value.trim()){for(const g of go.value.split(/[,·]/).map(x=>x.trim()).filter(Boolean))if(!r.genres.includes(g))r.genres.push(g);go.value=''}}
   async function save(){if(busy)return;clearTimeout(tmr);tmr=null;collect();if(!r.f.title){toast(TYPES[r.type].fields[0].l+'을(를) 적어 주세요');sh.querySelector('#f_title')?.focus();return}
     const miss=TYPES[r.type].fields.find(fd=>fd.req&&fd.k!=='title'&&!r.f[fd.k]);if(miss){toast(miss.l+'을(를) 골라 주세요');sh.querySelector('#f_'+miss.k)?.focus();return}
@@ -570,19 +621,25 @@ async function openEditor(rec,opts={}){
     if(r.type!=='work')delete r.f.links;
     if(r.type==='work'&&(!rec||rec.type!=='work')&&S.plan){const n=S.records.filter(x=>x.type==='work').length;
       if(n>=S.plan.work_limit){toast(`지금 등급(${PLANS[S.plan.plan]?.l||'무료'})에서는 작품을 ${S.plan.work_limit}점까지 올릴 수 있어요`);return}}
+    if(r.type==='work'&&r.f.code){const dup=S.records.find(x=>x.type==='work'&&x.id!==r.id&&norm(x.f.code)===norm(r.f.code));
+      if(dup){toast(`관리번호 ${r.f.code}번은 이미 「${dup.f.title}」에 쓰였어요. 같은 작품이면 그 작품을 열어 고쳐 주세요`);sh.querySelector('#f_code')?.focus();return}}
     if(r.type==='work'){const y=r.f.year||(String(r.f.made||'').match(/\d{4}/)||[])[0];if(!r.f.year&&y)r.f.year=y;
       if(!r.f.code&&y){const pre=y.slice(2);const used=S.records.filter(x=>x.type==='work'&&x.id!==r.id).map(x=>String(x.f.code||'')).filter(c=>c.startsWith(pre)&&c.length===4).map(c=>+c.slice(2));
         let n=1;while(used.includes(n))n++;r.f.code=pre+String(n).padStart(2,'0')}}
     if((r.type==='exhibition'||r.type==='award')&&!r.f.y){const y=(String(r.f.start||r.f.date||'').match(/\d{4}/)||[])[0];if(y)r.f.y=y}
+    const pw=(r.type==='exhibition'||r.type==='award')?r.pw:null;delete r.pw;
     busy=true;draw();
     try{const saved=await store.save(r,rec);if(S.plan&&r.type==='work'&&!rec)S.plan.work_count++;saved.updated=new Date().toISOString();
       const i=S.records.findIndex(x=>x.id===r.id);if(i>=0)S.records[i]=saved;else S.records.push(saved);
+      try{await applyWorks(saved,pw);
+        if(r.type==='work')for(const id of dropWid){const a=S.records.find(x=>x.id===id);if(a&&a.f.workId===r.id){const f={...a.f};delete f.workId;const sa=await store.save({...a,f},a);const j=S.records.findIndex(x=>x.id===id);if(j>=0)S.records[j]=sa}}}
+      catch(e){toast('작품 연결 중 문제가 생겼어요: '+e.message)}
       await Drafts.del(dkey);
       const ng=r.genres.filter(g=>!S.settings.genres.includes(g));if(ng.length){S.settings.genres.push(...ng);try{await store.setSettings(S.settings)}catch(e){}}
       document.removeEventListener('visibilitychange',onHide);
       if(isNew&&!opts.fromDetail){openDetail(S.records.find(x=>x.id===saved.id),{replace:true});sheetStack[sheetStack.length-1]=()=>{hideSheet();render()}}
       else closeSheet();toast('저장했어요')}
-    catch(e){busy=false;draw();toast(/WORK_LIMIT/.test(e.message+(e.cause||''))?'지금 등급에서 올릴 수 있는 작품 수를 넘었어요':e.message)}}
+    catch(e){if(pw)r.pw=pw;busy=false;draw();toast(/WORK_LIMIT/.test(e.message+(e.cause||''))?'지금 등급에서 올릴 수 있는 작품 수를 넘었어요':e.message)}}
   draw();
   openSheet(()=>{document.removeEventListener('visibilitychange',onHide);if(opts.onClose)opts.onClose();else{hideSheet();render()}});
 }

@@ -305,3 +305,12 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .wlinked>.btn{flex:none}
 .wpick{margin-top:12px}
 .wpick input{width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+.checks.lk{flex-direction:column;align-items:stretch}
+.checks.lk label{border-radius:8px;padding:8px 10px;align-items:flex-start;line-height:1.4}
+.links .checks.lk input{width:auto;margin:3px 0 0;padding:0;flex:none;border:0;background:none}
+.checks.lk label{font-size:.9rem;cursor:pointer}
+.checks.lk label:has(input:checked){border-color:var(--indigo,#3b4a8a);background:var(--indigo-soft)}
+.wc2{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+.wc2 > *{min-width:0}
+.wc2 input{width:100%}
+.lchip small{color:var(--muted)}
