@@ -8,37 +8,37 @@
 
 const TYPES = {
   work:{label:'작품', fields:[
-    {k:'title',l:'국문 제목',req:1},{k:'titleHan',l:'한문 제목',ph:'歡喜',half:1},{k:'titleEn',l:'영문 제목',ph:'Exultation',half:1},
-    {k:'year',l:'제작연도',t:'number',ph:'2025',half:1},{k:'made',l:'제작일',ph:'2025.05',half:1},{k:'code',l:'관리번호',ph:'비우면 자동 (예: 2501)'},
-    {k:'size',l:'크기',ph:'60×90cm',half:1},{k:'edition',l:'에디션',ph:'ED.1, 3/20, A.P.',half:1},
-    {k:'medium',l:'기법·재료',ph:'Woodcut (Reduction Method) · 소멸기법'},{k:'base',l:'바탕 재료',ph:'한지, 은행나무 판 등'},
-    {k:'subject',l:'작품에 보이는 소재',ph:'모란'},
+    {k:'title',l:'국문 제목',req:1},{k:'titleHan',l:'한문 제목',ph:'예: 歡喜',half:1},{k:'titleEn',l:'영문 제목',ph:'예: Exultation',half:1},
+    {k:'year',l:'제작연도',t:'number',ph:'예: 2025',half:1},{k:'made',l:'제작일',ph:'예: 2025.05',half:1},{k:'code',l:'관리번호',ph:'비우면 자동으로 매겨요 (예: 2501)'},
+    {k:'size',l:'크기',ph:'예: 60×90cm',half:1},{k:'edition',l:'에디션',ph:'예: ED.1, 3/20, A.P.',half:1},
+    {k:'medium',l:'기법·재료',ph:'예: Woodcut (Reduction Method) · 소멸기법'},{k:'base',l:'바탕 재료',ph:'예: 한지, 은행나무 판 등'},
+    {k:'subject',l:'작품에 보이는 소재',ph:'예: 모란'},
     {k:'statement',l:'작업 의도 · 나의 이야기',t:'area'},
     {k:'desc',l:'긴 설명 (작품 해설)',t:'area',ph:'포트폴리오 작품 쪽에 들어가요. "이 작품은"으로 시작하지 말고 제목으로 시작해 보세요'},
     {k:'summary',l:'한 줄 요약',ph:'50자 안팎으로 작품을 한 문장에'},
     {k:'descEn',l:'영문 해설',t:'area'},
-    {k:'phrase',l:'문구',grp:'calli',t:'area'},{k:'source',l:'출처',grp:'calli',ph:'시인, 경전, 자작 등'},{k:'script',l:'서체',grp:'calli',ph:'궁체 흘림, 자유체 등'},
-    {k:'plate',l:'판종',grp:'print',ph:'목판, 고무판, 동판',half:1},{k:'colors',l:'판 수 · 색 수',grp:'print',ph:'1판 5색',half:1},
-    {k:'method',l:'찍는 방식 · 기법 상세',grp:'print',ph:'소멸기법, 다색 판화, 바렌 인쇄 등'},
+    {k:'phrase',l:'문구',grp:'calli',t:'area'},{k:'source',l:'출처',grp:'calli',ph:'예: 시인, 경전, 자작 등'},{k:'script',l:'서체',grp:'calli',ph:'예: 궁체 흘림, 자유체 등'},
+    {k:'plate',l:'판종',grp:'print',ph:'예: 목판, 고무판, 동판',half:1},{k:'colors',l:'판 수 · 색 수',grp:'print',ph:'예: 1판 5색',half:1},
+    {k:'method',l:'찍는 방식 · 기법 상세',grp:'print',ph:'예: 소멸기법, 다색 판화, 바렌 인쇄 등'},
     {k:'note',l:'메모',t:'area'}],
     slots:[{k:'main',l:'작품 사진',multi:1}]},
   exhibition:{label:'전시', fields:[
     {k:'title',l:'전시명',req:1},{k:'kind',l:'구분',t:'select',req:1,opts:['개인전','초대전','기획전','단체전','아트페어','공모전','기타']},
-    {k:'y',l:'연도',t:'number',ph:'2025',half:1},{k:'venue',l:'장소',half:1},{k:'start',l:'시작일',t:'date',half:1},{k:'end',l:'종료일',t:'date',half:1},
+    {k:'y',l:'연도',t:'number',ph:'예: 2025',half:1},{k:'venue',l:'장소',half:1},{k:'start',l:'시작일',t:'date',half:1},{k:'end',l:'종료일',t:'date',half:1},
     {k:'host',l:'주최',half:1},{k:'organizer',l:'주관',half:1},{k:'note',l:'메모',t:'area'}],
     slots:[{k:'ccover',l:'도록 표지',need:'필수'},{k:'cinner',l:'도록 내지',need:'선택',hint:'판권면, 참여작가 명단 등 · 여러 장 넣을 수 있어요',multi:1},{k:'cpage',l:'도록 작품 페이지',need:'필수',hint:'내 작품이 실린 쪽',multi:1},{k:'venue',l:'전시장 사진',need:'필수',hint:'전경, 작품이 걸린 모습',multi:1},{k:'works',l:'출품 작품 사진',hint:'작품 기록이 없어도 여기 바로 넣을 수 있어요',multi:1},{k:'poster',l:'포스터·리플렛',multi:1},{k:'main',l:'기타 증빙',hint:'초대장, 기사 등',multi:1}]},
   award:{label:'수상', fields:[
-    {k:'title',l:'대회·공모전명',req:1},{k:'y',l:'연도',t:'number',ph:'2025',half:1},{k:'cat',l:'부문',ph:'캘리그라피, 판화 등',half:1},
-    {k:'prize',l:'수상 내역',ph:'특선, 입선, 대상'},{k:'host',l:'주최'},
+    {k:'title',l:'대회·공모전명',req:1},{k:'y',l:'연도',t:'number',ph:'예: 2025',half:1},{k:'cat',l:'부문',ph:'예: 캘리그라피, 판화 등',half:1},
+    {k:'prize',l:'수상 내역',ph:'예: 특선, 입선, 대상'},{k:'host',l:'주최'},
     {k:'date',l:'수상일',t:'date'},{k:'note',l:'메모',t:'area'}],
     slots:[{k:'main',l:'상장',need:'필수',multi:1},{k:'acover',l:'도록 표지'},{k:'ainner',l:'도록 내지',need:'선택',hint:'판권면, 수상자 명단 등 · 여러 장',multi:1},{k:'apage',l:'작품 페이지',hint:'내 작품이 실린 쪽 · 여러 장',multi:1},{k:'work',l:'수상 작품 사진',hint:'작품 기록이 없어도 여기 바로 넣을 수 있어요',multi:1}]},
   catalog:{label:'도록', fields:[
     {k:'title',l:'도록명',req:1},{k:'exhibitionId',l:'연결할 전시',t:'exsel'},{k:'publisher',l:'발행처'},
-    {k:'date',l:'발행일',t:'date',half:1},{k:'pages',l:'내 작품 수록 쪽',ph:'p.24–25',half:1},{k:'note',l:'메모',t:'area'}],
+    {k:'date',l:'발행일',t:'date',half:1},{k:'pages',l:'내 작품 수록 쪽',ph:'예: p.24–25',half:1},{k:'note',l:'메모',t:'area'}],
     slots:[{k:'cover',l:'표지',need:'필수'},{k:'colophon',l:'내지',need:'선택',hint:'판권면, 참여작가 명단 등'},{k:'mypage',l:'작품 페이지',need:'필수',hint:'내 작품이 실린 쪽',multi:1}]},
   class:{label:'강의', fields:[
     {k:'title',l:'강의명',req:1},{k:'org',l:'기관'},{k:'start',l:'시작일',t:'date',half:1},{k:'end',l:'종료일',t:'date',half:1},
-    {k:'sessions',l:'회차·시간',ph:'8회, 회당 2시간'},{k:'note',l:'메모',t:'area'}],
+    {k:'sessions',l:'회차·시간',ph:'예: 8회, 회당 2시간'},{k:'note',l:'메모',t:'area'}],
     slots:[{k:'main',l:'수업 사진',multi:1}]}
 };
 const TYPE_ORDER=['work','exhibition','award','catalog','class'];
@@ -67,7 +67,7 @@ function openSheet(onClose){const sh=$('#sheet');sh.hidden=false;sh.scrollTop=0;
 function closeSheet(){if(sheetStack.length)history.back();else{hideSheet();render()}}
 window.addEventListener('popstate',()=>{if($('#lightbox')){$('#lightbox').remove();return}const fn=sheetStack.pop();if(fn)fn()});
 function lightbox(src){if(!src)return;const d=document.createElement('div');d.id='lightbox';d.innerHTML=`<img src="${esc(src)}" alt=""><button class="btn" aria-label="닫기">닫기</button>`;d.onclick=()=>history.back();document.body.appendChild(d);try{history.pushState({lb:1},'')}catch(e){}}
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2400)}
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,ms||2400)}
 /* 정렬: 날짜(아는 만큼만 비교: 연도 → 월 → 일) → 관리번호 → 입력 순. 날짜 없는 기록은 늘 맨 뒤 */
 function dparts(r){const f=r.f||{};let m;
   if(r.type==='work'){m=String(f.made||'').match(/(\d{4})(?:\D+(\d{1,2}))?(?:\D+(\d{1,2}))?/);if(!m&&f.year)m=String(f.year).match(/(\d{4})/)}
@@ -235,7 +235,7 @@ function viewLogin(mode='in',msg=''){
     <h2>${T[0]}</h2><p class="lead">${T[1]}</p>
     ${mode!=='newpw'?`<div class="field"><label for="le">이메일</label><input id="le" type="email" autocomplete="email" required></div>`:''}
     ${mode!=='reset'?`<div class="field"><label for="lp">비밀번호${mode!=='in'?' (8자 이상)':''}</label><div class="pw"><input id="lp" type="password" autocomplete="${mode==='in'?'current-password':'new-password'}" required><button type="button" id="pweye" class="pweye" aria-label="비밀번호 보기" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>`:''}
-    ${mode==='up'?`<div class="field"><label for="lph">연락처 (선택)</label><input id="lph" type="tel" autocomplete="tel" placeholder="010-0000-0000"></div>
+    ${mode==='up'?`<div class="field"><label for="lph">연락처 (선택)</label><input id="lph" type="tel" autocomplete="tel" placeholder="예: 010-0000-0000"></div>
     <label class="consent"><input type="checkbox" id="lok"> 업데이트 공지·안내를 받을 목적으로 연락처를 쓰는 데 동의해요 (선택)</label>`:''}
     ${mode==='up'?`<div class="field"><label for="lc">초대 코드 (있으면)</label><input id="lc" autocomplete="off" placeholder="예: VIP-7K3Q-M9XA" value="${esc((()=>{try{return localStorage.getItem('pendingCode')||''}catch(e){return''}})())}"></div>`:''}
     ${msg?`<p class="err" role="alert">${esc(msg)}</p>`:''}
@@ -447,7 +447,7 @@ async function openEditor(rec,opts={}){
   const blank=()=>({id:uid(),type:S.ftype!=='all'?S.ftype:'work',f:{},genres:S.fgenre!=='all'?[S.fgenre]:[],photos:[],created:new Date().toISOString()});
   let r=rec?JSON.parse(JSON.stringify(rec)):blank();
   let restored=null;try{const d=await Drafts.get(dkey);if(d&&d.r&&(isNew||d.r.id===rec.id)){r=d.r;restored=d.ts||Date.now()}}catch(e){}
-  const sh=$('#sheet');let confirmDel=false,busy=false,draft=null,helpQ=false,qa={},replaceAsk=false;
+  const sh=$('#sheet');let confirmDel=false,busy=false,yearOk=false,draft=null,helpQ=false,qa={},replaceAsk=false;
   let lx={y:'',title:'',venue:''},la={y:'',title:'',cat:'',prize:''},acFor=null,cov={ex:'',aw:''};
   let showAll={ex:false,aw:false},wc={code:'',title:'',han:'',en:''};const dropWid=new Set();
   const PW=()=>(r.pw=r.pw||{add:[],del:[],neu:[]});
@@ -475,12 +475,12 @@ async function openEditor(rec,opts={}){
     return `<div class="links"><h3>이 작품이 나간 전시</h3>
       ${nEx?`<p class="note">체크하면 그 전시 기록에 출품작으로 자동으로 떠요.</p>${checkList('exhibition')}`:'<p class="note">아직 기록한 전시가 없어요. 아래에 적으면 전시 기록이 새로 만들어져요.</p>'}
       <span class="flabel">목록에 없는 전시 새로 넣기</span>
-      <div class="laddrow"><input id="lx_y" inputmode="numeric" placeholder="연도" value="${esc(lx.y)}" aria-label="전시 연도"><div class="acwrap"><input id="lx_title" placeholder="전시명 (치면 이미 넣은 전시가 떠요)" value="${esc(lx.title)}" autocomplete="off" aria-label="전시명">${ac('ex')}</div><input id="lx_venue" placeholder="장소" value="${esc(lx.venue)}" aria-label="전시 장소"><button type="button" class="btn small" id="lx_add">추가</button></div>
+      <div class="laddrow"><input id="lx_y" inputmode="numeric" placeholder="연도 (예: 2025)" value="${esc(lx.y)}" aria-label="전시 연도"><div class="acwrap"><input id="lx_title" placeholder="전시명 (치면 이미 넣은 전시가 떠요)" value="${esc(lx.title)}" autocomplete="off" aria-label="전시명">${ac('ex')}</div><input id="lx_venue" placeholder="장소" value="${esc(lx.venue)}" aria-label="전시 장소"><button type="button" class="btn small" id="lx_add">추가</button></div>
       ${covHTML('ex')}
       <h3>이 작품으로 받은 상</h3>
       ${nAw?`<p class="note">체크하면 그 수상 기록에 수상작으로 자동으로 떠요.</p>${checkList('award')}`:'<p class="note">아직 기록한 수상이 없어요. 상을 받았다면 아래에 적어 주세요.</p>'}
       <span class="flabel">목록에 없는 상 새로 넣기</span>
-      <div class="laddrow"><input id="la_y" inputmode="numeric" placeholder="연도" value="${esc(la.y)}" aria-label="수상 연도"><div class="acwrap"><input id="la_title" placeholder="대회·공모전명" value="${esc(la.title)}" autocomplete="off" aria-label="대회·공모전명">${ac('aw')}</div><input id="la_cat" placeholder="부문" value="${esc(la.cat)}" aria-label="부문"><input id="la_prize" placeholder="수상 내역 (특선 등)" value="${esc(la.prize)}" aria-label="수상 내역"><button type="button" class="btn small" id="la_add">추가</button></div>
+      <div class="laddrow"><input id="la_y" inputmode="numeric" placeholder="연도 (예: 2025)" value="${esc(la.y)}" aria-label="수상 연도"><div class="acwrap"><input id="la_title" placeholder="대회·공모전명" value="${esc(la.title)}" autocomplete="off" aria-label="대회·공모전명">${ac('aw')}</div><input id="la_cat" placeholder="부문" value="${esc(la.cat)}" aria-label="부문"><input id="la_prize" placeholder="수상 내역 (특선 등)" value="${esc(la.prize)}" aria-label="수상 내역"><button type="button" class="btn small" id="la_add">추가</button></div>
       ${covHTML('aw')}
       <p class="note">같은 이름·같은 연도는 새로 만들지 않고 이미 있는 기록에 연결해요. 도록 표지를 같이 넣으면 도록 목록에도 자동으로 들어가요. 내지·상장 사진은 그 전시·수상 상세 페이지에서 넣어요.</p></div>`}
   /* --- 전시·수상 쪽 출품작 (저장할 때 작품 기록에 반영) --- */
@@ -643,6 +643,9 @@ async function openEditor(rec,opts={}){
       if(n>=S.plan.work_limit){toast(`지금 등급(${PLANS[S.plan.plan]?.l||'무료'})에서는 작품을 ${S.plan.work_limit}점까지 올릴 수 있어요`);return}}
     if(r.type==='work'&&r.f.code){const dup=S.records.find(x=>x.type==='work'&&x.id!==r.id&&norm(x.f.code)===norm(r.f.code));
       if(dup){toast(`관리번호 ${r.f.code}번은 이미 「${dup.f.title}」에 쓰였어요. 같은 작품이면 그 작품을 열어 고쳐 주세요`);sh.querySelector('#f_code')?.focus();return}}
+    if(r.type==='work'&&!r.f.year&&!/\d{4}/.test(r.f.made||'')&&!yearOk){yearOk=true;
+      toast('제작연도가 비어 있어요. 비워 두면 목록 맨 아래로 가요. 그대로 저장하려면 저장을 한 번 더 눌러 주세요',5000);
+      const el=sh.querySelector('#f_year');el?.closest('.field')?.classList.add('miss');el?.focus();return}
     if(r.type==='work'){const y=r.f.year||(String(r.f.made||'').match(/\d{4}/)||[])[0];if(!r.f.year&&y)r.f.year=y;
       if(!r.f.code&&y){const pre=y.slice(2);const used=S.records.filter(x=>x.type==='work'&&x.id!==r.id).map(x=>String(x.f.code||'')).filter(c=>c.startsWith(pre)&&c.length===4).map(c=>+c.slice(2));
         let n=1;while(used.includes(n))n++;r.f.code=pre+String(n).padStart(2,'0')}}
@@ -760,7 +763,7 @@ function viewOut(){const o=S.out;const sel=selection();const one=PRESETS[o.prese
     ${o.types.includes('work')?`<div class="field"><label for="odesc">작품 설명</label><select id="odesc">${[['ko','국문 설명 넣기'],['both','국문 + 영문'],['en','영문만'],['none','설명 없이']].map(([v,l])=>`<option value="${v}" ${o.desc===v?'selected':''}>${l}</option>`).join('')}</select></div>`:''}
   </div>
   ${o.layout==='book'?`<div class="section"><h2>표지와 작가 소개</h2>
-    <div class="field"><label for="pname">작가 이름</label><input id="pname" value="${esc(S.settings.name)}" placeholder="김정은 I 金廷恩 I Kim Jeong Eun"></div>
+    <div class="field"><label for="pname">작가 이름</label><input id="pname" value="${esc(S.settings.name)}" placeholder="예: 홍길동 I 洪吉童 I Hong Gil-dong"></div>
     <div class="field"><label for="ptag">한 줄 소개</label><input id="ptag" value="${esc(S.settings.tagline||'')}" placeholder="작가와 작업을 한 문장으로"></div>
     <div class="field"><label for="pbio">작가 소개</label><textarea id="pbio" placeholder="표지에 들어가요">${esc(S.settings.bio||'')}</textarea></div>
     <p>표지에는 고른 기록 중 수상 내역이 자동으로 들어가요.</p>
@@ -924,15 +927,15 @@ function viewSet(){const s=S.settings;
     <div class="profrow"><div class="pphoto">${s.photo?`<img src="${esc(s.photo)}" alt="프로필 사진">`:'<span>사진 없음</span>'}</div>
       <div class="actions"><span class="btn small filebtn">${s.photo?'사진 바꾸기':'프로필 사진 넣기'}<input type="file" accept="image/*" id="sphoto" aria-label="프로필 사진"></span>${s.photo?'<button class="btn small" id="sphotorm">빼기</button>':''}</div></div>
     <div class="field"><label for="sname">작가 이름</label><input id="sname" value="${esc(s.name)}" placeholder="예: 홍길동"></div>
-    <div class="row2"><div class="field"><label for="snh">한자 이름</label><input id="snh" value="${esc(s.nameHan||'')}" placeholder="洪吉童"></div>
-    <div class="field"><label for="sne">영문 이름</label><input id="sne" value="${esc(s.nameEn||'')}" placeholder="Hong Gil-dong"></div></div>
+    <div class="row2"><div class="field"><label for="snh">한자 이름</label><input id="snh" value="${esc(s.nameHan||'')}" placeholder="예: 洪吉童"></div>
+    <div class="field"><label for="sne">영문 이름</label><input id="sne" value="${esc(s.nameEn||'')}" placeholder="예: Hong Gil-dong"></div></div>
     <div class="field"><label for="ptag">한 줄 소개</label><input id="ptag" value="${esc(s.tagline||'')}" placeholder="작가와 작업을 한 문장으로"></div>
     <div class="field"><label for="pbio">작가 소개</label><textarea id="pbio" placeholder="작업 세계, 주로 다루는 재료와 주제 등">${esc(s.bio||'')}</textarea></div>
-    <div class="field"><label for="sedu">학력 (한 줄에 하나)</label><textarea id="sedu" placeholder="○○대학교 미술대학 서양화과 졸업">${esc(s.edu||'')}</textarea></div>
-    <div class="field"><label for="scur">주요 경력 · 현재 활동 (한 줄에 하나)</label><textarea id="scur" placeholder="한국미술협회 회원&#10;○○판화가협회 회원&#10;○○평생학습관 강사">${esc(s.current||'')}</textarea></div>
+    <div class="field"><label for="sedu">학력 (한 줄에 하나)</label><textarea id="sedu" placeholder="예: ○○대학교 미술대학 서양화과 졸업">${esc(s.edu||'')}</textarea></div>
+    <div class="field"><label for="scur">주요 경력 · 현재 활동 (한 줄에 하나)</label><textarea id="scur" placeholder="예: 한국미술협회 회원&#10;○○판화가협회 회원&#10;○○평생학습관 강사">${esc(s.current||'')}</textarea></div>
     <div class="row2"><div class="field"><label for="pmail">이메일 (공개용)</label><input id="pmail" type="email" value="${esc(s.pemail||'')}" placeholder="표지에 넣을 이메일"></div>
-    <div class="field"><label for="pinsta">인스타그램</label><input id="pinsta" value="${esc(s.insta||'')}" placeholder="@아이디"></div></div>
-    <div class="field"><label for="pweb">웹사이트·블로그</label><input id="pweb" value="${esc(s.web||'')}" placeholder="https://"></div></div>
+    <div class="field"><label for="pinsta">인스타그램</label><input id="pinsta" value="${esc(s.insta||'')}" placeholder="예: @아이디"></div></div>
+    <div class="field"><label for="pweb">웹사이트·블로그</label><input id="pweb" value="${esc(s.web||'')}" placeholder="예: https://"></div></div>
   <div class="section"><h2>내 장르</h2><p>기록마다 장르를 붙여 두면, 출력할 때 장르별로 따로 뽑을 수 있어요.</p>
     <div class="genrelist">${s.genres.map((g,i)=>`<div class="g"><span>${esc(g)}</span><button class="btn small" data-rg="${i}" ${s.genres.length<2?'disabled':''}>빼기</button></div>`).join('')}</div>
     <div class="actions"><input id="newg" class="btn" style="flex:1;min-width:0" placeholder="새 장르 (예: 회화)" aria-label="새 장르"><button class="btn" id="addg">추가</button></div></div>
@@ -940,7 +943,7 @@ function viewSet(){const s=S.settings;
     ${store.mode==='cloud'?`<p><span class="syncdot"></span>${esc(S.user?.email||'')} 로 로그인됨. 휴대폰·컴퓨터 어디서 로그인해도 같은 기록이 보여요.</p>
     ${S.plan?`<p>등급: <b>${S.plan.admin?'관리자':esc(PLANS[S.plan.plan]?.l||'무료')}</b>${S.plan.plan_until&&S.plan.plan==='friend'?` (${fmtDate(S.plan.plan_until)}까지)`:''} · 작품 ${S.records.filter(r=>r.type==='work').length}${S.plan.admin?'점':` / ${S.plan.work_limit}점`}</p>`:''}
     ${S.plan?.admin?`<div class="actions"><button class="btn primary" id="admin">회원 관리 · 초대 코드</button></div>`:''}
-    ${S.plan?`<div class="field"><label for="sph">연락처 (선택)</label><input id="sph" type="tel" value="${esc(S.contact?.phone||'')}" placeholder="010-0000-0000"></div>
+    ${S.plan?`<div class="field"><label for="sph">연락처 (선택)</label><input id="sph" type="tel" value="${esc(S.contact?.phone||'')}" placeholder="예: 010-0000-0000"></div>
     <label class="consent"><input type="checkbox" id="sok" ${S.contact?.contact_ok?'checked':''}> 업데이트 공지·안내를 받을 목적으로 연락처를 쓰는 데 동의해요 (선택)</label>
     <div class="actions"><button class="btn small" id="sphgo">연락처 저장</button></div>`:''}
     ${chLinks()}
