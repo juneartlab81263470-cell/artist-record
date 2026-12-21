@@ -68,9 +68,17 @@ function closeSheet(){if(sheetStack.length)history.back();else{hideSheet();rende
 window.addEventListener('popstate',()=>{if($('#lightbox')){$('#lightbox').remove();return}const fn=sheetStack.pop();if(fn)fn()});
 function lightbox(src){if(!src)return;const d=document.createElement('div');d.id='lightbox';d.innerHTML=`<img src="${esc(src)}" alt=""><button class="btn" aria-label="닫기">닫기</button>`;d.onclick=()=>history.back();document.body.appendChild(d);try{history.pushState({lb:1},'')}catch(e){}}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2400)}
-const byDate=(x,y)=>dateOf(x).localeCompare(dateOf(y))||String(x.f?.code||'').localeCompare(String(y.f?.code||''),undefined,{numeric:true});
-const sorted=a=>[...a].sort((x,y)=>byDate(y,x));
-const sortedView=a=>[...a].sort((x,y)=>S.sort==='old'?byDate(x,y):byDate(y,x));
+/* 정렬: 날짜(아는 만큼만 비교: 연도 → 월 → 일) → 관리번호 → 입력 순. 날짜 없는 기록은 늘 맨 뒤 */
+function dparts(r){const f=r.f||{};let m;
+  if(r.type==='work'){m=String(f.made||'').match(/(\d{4})(?:\D+(\d{1,2}))?(?:\D+(\d{1,2}))?/);if(!m&&f.year)m=String(f.year).match(/(\d{4})/)}
+  else m=String(f.start||f.date||f.y||'').match(/(\d{4})(?:\D+(\d{1,2}))?(?:\D+(\d{1,2}))?/);
+  return m?[m[1],m[2],m[3]].filter(Boolean).map(Number):[]}
+function byDate(x,y,dir=1){const a=dparts(x),b=dparts(y);if(!a.length||!b.length)return a.length?-1:b.length?1:0;
+  for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return dir*(a[i]-b[i]);
+  const cx=String(x.f?.code||''),cy=String(y.f?.code||'');if(cx!==cy){if(!cx||!cy)return cx?-1:1;return dir*cx.localeCompare(cy,undefined,{numeric:true})}
+  return dir*((a.length-b.length)||String(x.created||'').localeCompare(String(y.created||'')))}
+const sorted=a=>[...a].sort((x,y)=>byDate(x,y,-1));
+const sortedView=a=>[...a].sort((x,y)=>byDate(x,y,S.sort==='old'?1:-1));
 function dataURLtoBlob(u){const [h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]})}
 function blobToDataURL(b){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)})}
 function shrink(file,max=1600){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
@@ -763,7 +771,7 @@ function viewOut(){const o=S.out;const sel=selection();const one=PRESETS[o.prese
   document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>mv(+b.dataset.up,+b.dataset.up-1));
   document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>mv(+b.dataset.dn,+b.dataset.dn+1));
   document.querySelectorAll('[data-wk]').forEach(c=>c.onchange=()=>{o.skip=c.checked?o.skip.filter(x=>x!==c.dataset.wk):[...o.skip,c.dataset.wk];render()});
-  $('#oyear')?.addEventListener('click',()=>{o.order=[...ws].sort(byDate).map(w=>w.id);render()});
+  $('#oyear')?.addEventListener('click',()=>{o.order=[...ws].sort((a,b)=>byDate(a,b)).map(w=>w.id);render()});
   const prof=async()=>{S.settings.name=$('#pname').value.trim();S.settings.tagline=$('#ptag').value.trim();S.settings.bio=$('#pbio').value.trim();try{await store.setSettings(S.settings)}catch(e){toast(e.message)}};
   ['#pname','#ptag','#pbio'].forEach(id=>{const el=$(id);if(el)el.onchange=prof});
   $('#oev')?.addEventListener('change',e=>{o.evpages=e.target.checked});
@@ -954,7 +962,7 @@ function viewSet(){const s=S.settings;
   $('#codego')?.addEventListener('click',async()=>{const c=$('#code').value.trim();if(!c)return;try{const r=await store.redeem(c);toast(redeemMsg(r));S.plan=await store.myPlan();render()}catch(e){toast('초대 코드를 적용하지 못했어요')}});
   $('#chpw')?.addEventListener('click',()=>viewLogin('newpw'));
   $('#out')?.addEventListener('click',async()=>{await store.signOut();S.records=[];S.user=null;viewLogin('in')});
-  $('#csv').onclick=()=>{const ws=[...S.records.filter(r=>r.type==='work')].sort(byDate);
+  $('#csv').onclick=()=>{const ws=[...S.records.filter(r=>r.type==='work')].sort((a,b)=>byDate(a,b));
     const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
     const rows=[['순번','관리번호','국문 제목','한문 제목','영문 제목','장르','제작연도','제작일','크기','기법·재료','바탕 재료','에디션','소재','수상','작품 설명']];
     ws.forEach((r,i)=>{const f=r.f;rows.push([i+1,f.code,f.title,f.titleHan,f.titleEn,(r.genres||[]).join(', '),f.year,f.made,f.size,f.medium,f.base,f.edition,f.subject,awardsFor(r).join(' / '),f.desc])});
