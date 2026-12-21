@@ -313,7 +313,7 @@ async function afterLogin(){
 function viewList(){
   const R=S.records;
   const counts=TYPE_ORDER.map(t=>[t,R.filter(r=>r.type===t||(t==='catalog'&&catOf(r))).length]);
-  const L=R.filter(r=>(S.ftype==='all'||r.type===S.ftype||(S.ftype==='catalog'&&catOf(r)))&&(S.fgenre==='all'||(r.genres||[]).includes(S.fgenre)));
+  const L=R.filter(r=>(r.type===S.ftype||(S.ftype==='catalog'&&catOf(r)))&&(S.fgenre==='all'||(r.genres||[]).includes(S.fgenre)));
   $('#app').innerHTML=`
   <div class="top"><div><h1 class="wm" role="img" aria-label="JALP · JuneArtLab Portfolio"></h1><div class="sub">${esc(S.settings.name||'작가')} · 한 번 기록하고 제출처마다 골라 출력</div></div>${store.mode==='cloud'?'<button class="btn small" id="sync" aria-label="다른 기기에서 넣은 기록 불러오기">↻ 새로고침</button>':''}</div>
   ${installBanner()}
@@ -322,11 +322,11 @@ function viewList(){
   ${store.mode==='local'?`<div class="banner"><span><span class="syncdot local"></span>체험 모드예요. 기록이 이 기기에만 저장돼요.</span></div>`:''}
   <div class="stats">${counts.map(([t,n])=>`<button class="stat" data-ft="${t}" aria-pressed="${S.ftype===t}"><b>${n}</b><span>${TYPES[t].label}</span></button>`).join('')}</div>
   ${yearLine()}
-  <div class="chips" role="group" aria-label="종류">${['all',...TYPE_ORDER].map(t=>`<button class="chip" data-ft="${t}" aria-pressed="${S.ftype===t}">${t==='all'?'전체':TYPES[t].label}</button>`).join('')}</div>
+  <div class="chips" role="group" aria-label="종류">${TYPE_ORDER.map(t=>`<button class="chip" data-ft="${t}" aria-pressed="${S.ftype===t}">${TYPES[t].label}</button>`).join('')}</div>
   <div class="chips" role="group" aria-label="장르">${['all',...S.settings.genres].map(g=>`<button class="chip" data-fg="${esc(g)}" aria-pressed="${S.fgenre===g}">${g==='all'?'모든 장르':esc(g)}</button>`).join('')}</div>
   <div class="viewtog">${[['list','목록'],['grid','사진 보기'],['table','표 보기']].map(([k,l])=>`<button class="chip" data-vw="${k}" aria-pressed="${S.view===k}">${l}</button>`).join('')}<button class="chip" id="sortbtn" style="margin-left:auto">${curSort()==='old'?'오래된 순 ↑':'최신 순 ↓'}</button><span class="note" style="align-self:center">${L.length}건</span></div>
   <div class="${S.view==='grid'?'pgrid':S.view==='table'?'':'list'}">${L.length?(S.view==='table'?tableHTML(sortedView(L)):sortedView(L).map(S.view==='grid'?pcard:card).join('')):R.length?`<div class="empty">이 조건에 맞는 기록이 없어요.</div>`:`<div class="empty">아직 기록이 없어요.<br>아래 <b>+ 추가</b>로 첫 기록을 남겨 보세요.<br><br>작품, 전시, 수상, 도록, 강의를 기록해 두면<br>출력 탭에서 제출처별 문서로 골라 뽑을 수 있어요.</div>`}</div>`;
-  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{S.ftype=(b.classList.contains('stat')&&S.ftype===b.dataset.ft)?'all':b.dataset.ft;render()});
+  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{S.ftype=b.dataset.ft;render()});
   document.querySelectorAll('[data-fg]').forEach(b=>b.onclick=()=>{S.fgenre=b.dataset.fg;render()});
   bindInstall();
   $('#ncl')?.addEventListener('click',()=>{try{localStorage.setItem('noticeSeen',String(S.notice.id))}catch(e){}S.notice=null;render()});
@@ -444,7 +444,7 @@ function card(r){const p=firstPh(r);const T=TYPES[r.type];const nPh=(r.photos||[
 /* ---------- editor ---------- */
 async function openEditor(rec,opts={}){
   const isNew=!rec;const dkey=rec?rec.id:'new';
-  const blank=()=>({id:uid(),type:S.ftype!=='all'?S.ftype:'work',f:{},genres:S.fgenre!=='all'?[S.fgenre]:[],photos:[],created:new Date().toISOString()});
+  const blank=()=>({id:uid(),type:S.ftype||'work',f:{},genres:S.fgenre!=='all'?[S.fgenre]:[],photos:[],created:new Date().toISOString()});
   let r=rec?JSON.parse(JSON.stringify(rec)):blank();
   let restored=null;try{const d=await Drafts.get(dkey);if(d&&d.r&&(isNew||d.r.id===rec.id)){r=d.r;restored=d.ts||Date.now()}}catch(e){}
   const sh=$('#sheet');let confirmDel=false,busy=false,yearOk=false,draft=null,helpQ=false,qa={},replaceAsk=false;
@@ -538,6 +538,7 @@ async function openEditor(rec,opts={}){
     <div class="wrap" style="padding-bottom:40px"><form class="form" id="ef" novalidate>
       ${restored?`<div class="banner draftb"><span>임시저장된 내용을 불러왔어요 <small>(${new Date(restored).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})})</small></span><button type="button" class="btn small" id="dropdraft">임시저장 버리기</button></div>`:''}
       ${isNew?`<div><span class="flabel">무엇을 기록할까요?</span><div class="typesel">${TYPE_ORDER.map(t=>`<button type="button" data-t="${t}" aria-pressed="${r.type===t}">${TYPES[t].label}</button>`).join('')}</div></div>`:''}
+      ${r.type==='work'?T.slots.map(s=>slotHTML(s)).join(''):''}
       ${fieldsHTML(T)}
       ${linkHTML()}
       ${r.type==='work'?`<div class="draft"><div class="sh2"><b>작품 설명 도우미</b><span class="actions"><button type="button" class="btn small primary" id="helpq">내 이야기로 쓰기</button><button type="button" class="btn small" id="mkdraft">입력한 내용으로 초안</button></span></div>
@@ -547,7 +548,7 @@ async function openEditor(rec,opts={}){
         ${draft?`<div class="draftbox">${esc(draft.ko)}${draft.en?`<hr><span lang="en">${esc(draft.en)}</span>`:''}</div><div class="actions">${replaceAsk?`<span class="note">이미 적힌 긴 설명이 있어요. 초안으로 바꿀까요?</span><button type="button" class="btn small primary" id="usedraft2">바꾸기</button><button type="button" class="btn small" id="nodraft">그대로 두기</button>`:`<button type="button" class="btn small primary" id="usedraft">이 초안을 긴 설명에 넣기</button>`}</div>`:''}</div>`:''}
       <div><span class="flabel">장르 (여러 개 선택 가능)</span><div class="checks">${[...S.settings.genres,...r.genres.filter(g=>!S.settings.genres.includes(g))].map((g,i)=>`<label><input type="checkbox" id="g${i}" value="${esc(g)}" ${r.genres.includes(g)?'checked':''}>${esc(g)}</label>`).join('')}</div>
         <div class="field" style="margin-top:8px"><label for="gother">기타 (목록에 없으면 직접 입력)</label><input id="gother" placeholder="예: 판각캘리그라피, 도자, 섬유미술"></div></div>
-      ${T.slots.map(s=>slotHTML(s)).join('')}
+      ${r.type!=='work'?T.slots.map(s=>slotHTML(s)).join(''):''}
       ${!isNew?`<div class="confirm">${confirmDel?`정말 지울까요? 되돌릴 수 없어요. <button type="button" class="btn small danger" id="delyes">지우기</button><button type="button" class="btn small" id="delno">취소</button>`:`<button type="button" class="btn small danger" id="del">이 기록 지우기</button>`}</div>`:''}
     </form></div>`;
     if(keepY)sh.querySelector('.wrap').scrollTop=keepY;
