@@ -413,7 +413,10 @@ function openDetail(r,opts={}){
 const CAT_SLOT={exhibition:'ccover',award:'acover'};
 function catOf(r){const k=CAT_SLOT[r.type];return !!k&&(r.photos||[]).some(p=>p.slot===k)&&!S.records.some(c=>c.type==='catalog'&&c.f.exhibitionId===r.id)}
 const asCat=r=>S.ftype==='catalog'&&!!CAT_SLOT[r.type];
-const firstPh=r=>asCat(r)?(r.photos||[]).find(p=>p.slot===CAT_SLOT[r.type]):(r.photos||[])[0];
+// 목록 썸네일: 전시는 도록 표지, 수상은 상장을 먼저 보여 줘요. 없으면 다음 순서의 사진.
+const THUMB_ORDER={exhibition:['ccover','poster','venue','works','cpage','cinner','main'],award:['main','acover','apage','work','ainner'],catalog:['cover','mypage','colophon']};
+const firstPh=r=>{const ps=r.photos||[];if(asCat(r))return ps.find(p=>p.slot===CAT_SLOT[r.type]);const o=THUMB_ORDER[r.type];
+  if(o)for(const k of o){const p=ps.find(x=>x.slot===k);if(p)return p}return ps[0]};
 function pcard(r){const p=firstPh(r);const u=p&&store.url(p);const T=TYPES[r.type];
   return `<button class="pcard" data-id="${r.id}"><span class="pimg">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:T.label[0]}</span><span class="pm"><b>${esc(r.f.title||'(제목 없음)')}</b>${Drafts.ids.has(r.id)?'<span class="pill draftpill">임시저장 있음</span>':''}<span>${esc(r.type==='work'?workTitles(r.f)||workMeta(r.f):subline(r))}</span>${r.type==='work'&&workTitles(r.f)?`<span>${esc(workMeta(r.f))}</span>`:''}</span></button>`}
 function card(r){const p=firstPh(r);const T=TYPES[r.type];const nPh=(r.photos||[]).length;const u=p&&store.url(p);
